@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras Cris</title>
+<style>
+:root{--bg:#eef2ec;--ink:#1b2a23;--mut:#5d6f65;--pri:#1f5c45;--pri2:#174634;--sun:#f2b705;--line:#cfd8cf;--err:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+main{width:100%;max-width:400px}
+.brand{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0 0 2px}
+.brand::after{content:"";display:block;width:44px;height:5px;background:var(--sun);border-radius:3px;margin-top:6px}
+.tag{color:var(--mut);margin:10px 0 22px}
+section{background:#fff;border:1px solid var(--line);border-top:3px dashed var(--pri);border-radius:6px;padding:24px}
+h2{font-size:20px;margin:0 0 6px}
+p.help{color:var(--mut);font-size:14px;margin:0 0 8px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+input{width:100%;padding:11px 12px;font:inherit;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+.btn{width:100%;margin-top:20px;padding:12px;font:inherit;font-weight:700;color:#fff;background:var(--pri);border:0;border-radius:6px;cursor:pointer}
+.btn:hover{background:var(--pri2)}.btn:disabled{opacity:.55;cursor:wait}
+.links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:16px}
+.link{background:none;border:0;padding:2px 0;font:inherit;font-size:14px;color:var(--pri);text-decoration:underline;cursor:pointer}
+.msg{min-height:22px;margin-top:12px;font-size:14px;color:var(--err)}
+.msg.ok{color:var(--pri)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="brand">Compras Cris</h1>
+  <p class="tag">La lista de compras de la casa</p>
+
+  <section id="login">
+    <form id="fLogin">
+      <h2>Iniciar sesión</h2>
+      <label for="lu">Usuario</label>
+      <input id="lu" autocomplete="username" required>
+      <label for="lp">Contraseña</label>
+      <input id="lp" type="password" autocomplete="current-password" required>
+      <button class="btn">Entrar</button>
+      <div class="msg" role="alert"></div>
+      <div class="links">
+        <button type="button" class="link" data-go="registro">Crear cuenta</button>
+        <button type="button" class="link" data-go="olvido">Olvidé mi contraseña</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="registro" hidden>
+    <form id="fReg">
+      <h2>Crear cuenta</h2>
+      <label for="ru">Usuario</label>
+      <input id="ru" autocomplete="username" required>
+      <p class="help">De 3 a 20 caracteres: letras, números, punto, guion o guion bajo.</p>
+      <label for="rp">Contraseña</label>
+      <input id="rp" type="password" autocomplete="new-password" required>
+      <label for="rp2">Repetir contraseña</label>
+      <input id="rp2" type="password" autocomplete="new-password" required>
+      <button class="btn">Crear cuenta</button>
+      <div class="msg" role="alert"></div>
+      <div class="links"><button type="button" class="link" data-go="login">Volver al inicio de sesión</button></div>
+    </form>
+  </section>
+
+  <section id="olvido" hidden>
+    <form id="fOlvido">
+      <h2>Recuperar contraseña</h2>
+      <p class="help">Escribí tu usuario para elegir una contraseña nueva.</p>
+      <label for="ou">Usuario</label>
+      <input id="ou" autocomplete="username" required>
+      <button class="btn">Continuar</button>
+      <div class="msg" role="alert"></div>
+      <div class="links"><button type="button" class="link" data-go="login">Volver al inicio de sesión</button></div>
+    </form>
+  </section>
+
+  <section id="reset" hidden>
+    <form id="fReset">
+      <h2>Contraseña nueva</h2>
+      <label for="np">Contraseña nueva</label>
+      <input id="np" type="password" autocomplete="new-password" required>
+      <label for="np2">Repetir contraseña nueva</label>
+      <input id="np2" type="password" autocomplete="new-password" required>
+      <button class="btn">Guardar contraseña</button>
+      <div class="msg" role="alert"></div>
+      <div class="links"><button type="button" class="link" data-go="login">Cancelar</button></div>
+    </form>
+  </section>
+
+  <section id="home" hidden>
+    <h2 id="hola"></h2>
+    <p class="help">Tu sesión está iniciada. Aquí va a aparecer tu lista de compras.</p>
+    <button class="btn" id="bOut">Cerrar sesión</button>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDxwr_6wT3bxU9sL0DHDorD7dZbCKqF1M8",
+  authDomain: "comprascris.firebaseapp.com",
+  projectId: "comprascris",
+  storageBucket: "comprascris.firebasestorage.app",
+  messagingSenderId: "347141150603",
+  appId: "1:347141150603:web:afdd2802b662663586018e"
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+const bcrypt = window.dcodeIO?.bcrypt || window.bcrypt;
+
+const $ = id => document.getElementById(id);
+const VIEWS = ["login","registro","olvido","reset","home"];
+const norm = v => v.trim().toLowerCase();
+const validUser = u => /^[a-z0-9_.-]{3,20}$/.test(u);
+const userRef = u => doc(db, "usuarios", u);
+let resetUser = null;
+
+function say(view, text, ok) {
+  const m = $(view).querySelector(".msg");
+  if (m) { m.textContent = text; m.className = "msg" + (ok ? " ok" : ""); }
+}
+function show(view, text, ok) {
+  VIEWS.forEach(v => $(v).hidden = v !== view);
+  document.querySelectorAll(".msg").forEach(m => m.textContent = "");
+  if (text) say(view, text, ok);
+}
+// Envuelve cada formulario: evita recargar la página y bloquea el botón mientras trabaja
+const onSend = (view, fn) => async e => {
+  e.preventDefault();
+  const btn = e.submitter; btn.disabled = true;
+  try { await fn(); } catch (err) { say(view, "No se pudo completar: " + err.message); }
+  btn.disabled = false;
+};
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => show(b.dataset.go));
+
+function entrar(u) {
+  sessionStorage.setItem("usuario", u);
+  $("hola").textContent = "Hola, " + u;
+  show("home");
+}
+
+// Registro: se guarda solo el hash de la contraseña, nunca la contraseña
+$("fReg").onsubmit = onSend("registro", async () => {
+  const u = norm($("ru").value), p = $("rp").value;
+  if (!validUser(u)) return say("registro", "El usuario debe tener de 3 a 20 caracteres válidos.");
+  if (p.length < 6) return say("registro", "La contraseña debe tener al menos 6 caracteres.");
+  if (p !== $("rp2").value) return say("registro", "Las contraseñas no coinciden.");
+  if ((await getDoc(userRef(u))).exists()) return say("registro", "Ese usuario ya existe. Elegí otro.");
+  await setDoc(userRef(u), {passwordHash: await bcrypt.hash(p, 10), fechaCreacion: serverTimestamp()});
+  $("fReg").reset();
+  show("login", "Cuenta creada. Ya podés iniciar sesión.", true);
+});
+
+// Login: se compara la contraseña escrita contra el hash guardado
+$("fLogin").onsubmit = onSend("login", async () => {
+  const u = norm($("lu").value);
+  const snap = validUser(u) ? await getDoc(userRef(u)) : null;
+  const ok = snap?.exists() && await bcrypt.compare($("lp").value, snap.data().passwordHash);
+  if (!ok) return say("login", "Usuario o contraseña incorrectos.");
+  $("fLogin").reset();
+  entrar(u);
+});
+
+// Olvidé mi contraseña: verifica que el usuario exista y pasa a la pantalla nueva
+$("fOlvido").onsubmit = onSend("olvido", async () => {
+  const u = norm($("ou").value);
+  if (!validUser(u) || !(await getDoc(userRef(u))).exists())
+    return say("olvido", "No encontramos ese usuario.");
+  resetUser = u;
+  $("fOlvido").reset();
+  show("reset");
+});
+
+// Contraseña nueva: valida, genera el hash y actualiza la base de datos
+$("fReset").onsubmit = onSend("reset", async () => {
+  const p = $("np").value;
+  if (p.length < 6) return say("reset", "La contraseña debe tener al menos 6 caracteres.");
+  if (p !== $("np2").value) return say("reset", "Las contraseñas no coinciden.");
+  await updateDoc(userRef(resetUser), {passwordHash: await bcrypt.hash(p, 10)});
+  resetUser = null;
+  $("fReset").reset();
+  show("login", "Contraseña actualizada. Ya podés iniciar sesión.", true);
+});
+
+$("bOut").onclick = () => { sessionStorage.removeItem("usuario"); show("login"); };
+
+const guardado = sessionStorage.getItem("usuario");
+if (guardado) entrar(guardado);
+</script>
+</body>
+</html>
